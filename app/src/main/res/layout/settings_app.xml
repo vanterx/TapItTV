@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="60dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="20dp">
+  <TextView android:id="@+id/app_name" style="@style/Label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:importantForAccessibility="no"/>
+  <ImageButton android:id="@+id/app_up" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_up" android:tint="@color/muted"/>
+  <ImageButton android:id="@+id/app_down" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_down" android:tint="@color/muted"/>
+  <Switch android:id="@+id/app_switch" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="8dp" android:thumbTint="@color/switch_thumb" android:trackTint="@color/switch_track"/>
+</LinearLayout>

@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+  <EditText android:id="@+id/field_input" android:layout_width="match_parent" android:layout_height="56dp" android:paddingHorizontal="18dp" android:background="@drawable/field" android:textColor="@color/text" android:textColorHint="@color/muted" android:textSize="17sp" android:maxLines="1" android:imeOptions="actionSend|flagNoExtractUi"/>
+  <TextView android:id="@+id/field_done" style="@style/Label" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="14dp" android:gravity="center" android:background="@drawable/button" android:textColor="@color/ink" android:clickable="true" android:focusable="true"/>
+</LinearLayout>

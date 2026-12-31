@@ -1,0 +1,18 @@
+<com.tvtap.remote.FloatingPad xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/pad" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+  <ImageButton android:id="@+id/pad_dot" android:layout_width="52dp" android:layout_height="52dp" android:scaleType="center" android:background="@drawable/pad_dot" android:src="@drawable/ic_remote" android:contentDescription="@string/show_pad"/>
+  <LinearLayout android:id="@+id/pad_body" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:visibility="gone">
+    <FrameLayout android:layout_width="144dp" android:layout_height="144dp" android:background="@drawable/pad_ring">
+      <ImageButton android:id="@+id/pad_up" style="@style/PadArrow" android:src="@drawable/ic_up" android:contentDescription="@string/up" android:layout_gravity="top|center_horizontal"/>
+      <ImageButton android:id="@+id/pad_down" style="@style/PadArrow" android:src="@drawable/ic_down" android:contentDescription="@string/down" android:layout_gravity="bottom|center_horizontal"/>
+      <ImageButton android:id="@+id/pad_left" style="@style/PadArrow" android:src="@drawable/ic_left" android:contentDescription="@string/left" android:layout_gravity="start|center_vertical"/>
+      <ImageButton android:id="@+id/pad_right" style="@style/PadArrow" android:src="@drawable/ic_right" android:contentDescription="@string/right" android:layout_gravity="end|center_vertical"/>
+      <TextView android:id="@+id/pad_ok" style="@style/Label" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:gravity="center" android:background="@drawable/pad_ok" android:textColor="@color/ink" android:text="@string/ok" android:clickable="true" android:focusable="true"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="192dp" android:layout_height="48dp" android:layout_marginTop="8dp" android:background="@drawable/pad_row">
+      <ImageButton android:id="@+id/pad_back" style="@style/PadButton" android:src="@drawable/ic_back" android:contentDescription="@string/back"/>
+      <ImageButton android:id="@+id/pad_home" style="@style/PadButton" android:src="@drawable/ic_home" android:contentDescription="@string/home"/>
+      <ImageButton android:id="@+id/pad_more" style="@style/PadButton" android:src="@drawable/ic_more" android:contentDescription="@string/full_remote"/>
+      <ImageButton android:id="@+id/pad_minimize" style="@style/PadButton" android:src="@drawable/ic_minimize" android:contentDescription="@string/minimize"/>
+    </LinearLayout>
+  </LinearLayout>
+</com.tvtap.remote.FloatingPad>

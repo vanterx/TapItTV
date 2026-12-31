@@ -1,0 +1,5 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp">
+  <LinearLayout android:id="@+id/sheet_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp" android:background="@drawable/sheet">
+    <TextView android:id="@+id/sheet_title" style="@style/Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="21sp" android:layout_marginBottom="14dp"/>
+  </LinearLayout>
+</FrameLayout>
