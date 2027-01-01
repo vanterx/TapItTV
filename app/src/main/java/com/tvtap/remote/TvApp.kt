@@ -21,6 +21,8 @@ data class TvApp(
         private val REFERENCE = Regex("""^@\d+ -> """)
         private val GENERIC_PARTS =
             setOf("com", "app", "tv", "android", "androidtv", "one", "in", "org", "net", "co")
+        private val COMPONENT = Regex("""[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+""")
+        private val BREAKS = Regex("""[\t\r\n]+""")
         private const val MAX_LABEL = 40
 
         /** The one exception: every Android TV has it, and it hides its name from the lookup. */
@@ -57,7 +59,17 @@ data class TvApp(
                 .sortedWith(compareBy({ !it.isSuggested }, { it.label.lowercase() }))
         }
 
-        private fun tidy(name: String) = name.trim().take(MAX_LABEL)
+        /** One app per line, for [load]. [nameId] is left out, as it is only for looking up the name. */
+        fun save(apps: List<TvApp>) =
+            apps.joinToString("\n") { "${it.component}\t${it.isSuggested}\t${it.label}" }
+
+        /** Skips lines it cannot read. */
+        fun load(saved: String): List<TvApp> = saved.lines().mapNotNull { line ->
+            val (component, isSuggested, label) = line.split('\t').takeIf { it.size == 3 } ?: return@mapNotNull null
+            if (COMPONENT.matches(component)) TvApp(component, label, isSuggested.toBoolean()) else null
+        }
+
+        private fun tidy(name: String) = name.replace(BREAKS, " ").trim().take(MAX_LABEL)
 
         private fun guessName(packageName: String) =
             if (packageName == STORE) "Play Store" else (packageName.split('.').lastOrNull { it !in GENERIC_PARTS } ?: packageName)

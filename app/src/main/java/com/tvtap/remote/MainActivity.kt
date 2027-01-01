@@ -51,8 +51,7 @@ class MainActivity : Activity() {
 
     /** Goes up whenever the picture restarts or stops, so older work knows to give up. */
     @Volatile private var pictureRun = 0
-    private var apps = emptyList<TvApp>()
-    private var appsOwner: SavedTv? = null
+    private var appButtons = emptyList<TvApp>()
     private var settings: SettingsScreen? = null
     private var lastToast: Toast? = null
 
@@ -177,12 +176,13 @@ class MainActivity : Activity() {
     // --- Settings ---
 
     private fun openSettings() {
-        settings = SettingsScreen(this, prefs, apps, connector, updates) {
+        settings = SettingsScreen(this, prefs, connector, updates) {
             showUpdateHint()
             (connector.state as? State.Online)?.let { status.text = connector.current?.label }
-            showApps(apps)
+            showApps()
             onSettingsChanged()
         }.also { it.show() }
+        connector.session?.let(::refreshApps) // The TV may have gained or lost some since it connected.
     }
 
     /** Colours the settings button when there is a newer version to get. */
@@ -222,7 +222,8 @@ class MainActivity : Activity() {
         stopVideo()
         badge.show(state)
         stage.setRemoteReady(state is State.Online)
-        if (connector.current != appsOwner) showApps(emptyList())
+        showApps()
+        settings?.refreshApps()
         hint.hide()
         val guide = guideFor(state)
         guide?.let(::fillGuide)
@@ -289,14 +290,25 @@ class MainActivity : Activity() {
         status.text = connector.current?.label
         screen.setTvSize(online.session.screen)
         restartPicture(online)
+        refreshApps(online.session)
+    }
+
+    private fun refreshApps(session: TvSession) {
         thread(name = "apps") {
             val installed = try {
-                online.session.apps()
+                session.apps()
             } catch (_: IOException) {
                 return@thread // The link's own check notices a lost connection.
             }
-            main.post { if (connector.session === online.session) showApps(installed) }
+            main.post { if (connector.session === session) saveApps(installed) }
         }
+    }
+
+    private fun saveApps(installed: List<TvApp>) {
+        if (installed.isEmpty()) return // The TV could not say, so keep what is known.
+        connector.current?.apps = installed
+        showApps()
+        settings?.refreshApps()
     }
 
     // --- Picture ---
@@ -439,13 +451,14 @@ class MainActivity : Activity() {
 
     // --- Sending input ---
 
-    private fun showApps(installed: List<TvApp>) {
-        apps = installed
-        appsOwner = connector.current
+    /** Always reads the current TV's own file, so one TV's apps never appear for another. */
+    private fun showApps() {
+        val next = connector.current?.let { AppChoices.load(it.prefs).shown(it.apps) }.orEmpty()
+        if (next == appButtons) return
+        appButtons = next
         val row = findViewById<LinearLayout>(R.id.apps)
         row.removeAllViews()
-        val choices = AppChoices.load(appsOwner?.prefs ?: return)
-        choices.arrange(apps).filter(choices::isShown).forEach { app ->
+        next.forEach { app ->
             val chip = LayoutInflater.from(this).inflate(R.layout.app_chip, row, false) as TextView
             chip.text = app.label
             onPress(chip) { send(TvCommands.open(app)) }

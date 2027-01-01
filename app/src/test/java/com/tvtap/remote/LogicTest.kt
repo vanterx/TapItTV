@@ -152,6 +152,28 @@ class LogicTest {
         assertEquals(emptyList<TvApp>(), TvApp.parseList("No activities found"))
     }
 
+    @Test fun `a saved app list reads back the same`() {
+        val apps = listOf(
+            TvApp("com.example.video/.Main\$Home", "Films = Fun, 日本", isSuggested = true),
+            TvApp("com.example.tools/com.example.Main", "", isSuggested = false),
+        )
+        assertEquals(apps, TvApp.load(TvApp.save(apps)))
+        assertEquals(emptyList<TvApp>(), TvApp.load(""))
+        val damaged = "junk\n'; reboot/.Main\ttrue\tBad\n" + TvApp.save(apps.take(1))
+        assertEquals(apps.take(1), TvApp.load(damaged))
+    }
+
+    @Test fun `names cannot break the saved app list`() {
+        val found = TvApp.parseList(activity("org.sample.tv", "0", "/data/app/s", "My\tApp"))
+        assertEquals("My App", found.single().label)
+        assertEquals("My App", TvApp.load(TvApp.save(found)).single().label)
+    }
+
+    @Test fun `only a real device ID identifies a TV`() {
+        assertEquals("a1b2c3d4e5f60718", TvCommands.deviceId("a1b2c3d4e5f60718\n"))
+        listOf("", "null\n", "0000000000000000", "cmd: not found").forEach { assertNull(TvCommands.deviceId(it)) }
+    }
+
     @Test fun `app choices override the defaults and can be reversed`() {
         val video = TvApp("com.example.video/.Main", "Video", isSuggested = true)
         val tools = TvApp("com.example.tools/.Main", "Tools", isSuggested = false)

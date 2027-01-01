@@ -87,6 +87,88 @@ class SavedTvTest {
         assertEquals(listOf("adb-1", "Lounge"), listOf(used.networkName, used.nickname))
     }
 
+    private fun TvList.connected(address: String, id: String?) =
+        addAddress(TvAddress(address)).apply { isApproved = true; model = "Model" }.let { identify(it, id) }
+
+    private val films = listOf(TvApp("com.example.films/.Main", "Films", isSuggested = true))
+    private val radio = listOf(TvApp("com.example.radio/.Main", "Radio", isSuggested = true))
+
+    @Test fun `each TV keeps its own app list until it is forgotten`() {
+        val list = open()
+        val lounge = list.connected("10.0.0.5", "aaaaaaaa").apply { apps = films }
+        val bedroom = list.connected("10.0.0.6", "bbbbbbbb").apply { apps = radio }
+        assertEquals(listOf(films, radio), open().all().map(SavedTv::apps))
+        list.forget(lounge)
+        assertEquals(listOf(bedroom), open().all())
+        assertEquals(1, files.size)
+    }
+
+    @Test fun `another TV at the same address gets its own entry`() {
+        val list = open()
+        val choices = AppChoices(on = setOf("a.b"))
+        val first = list.connected("10.0.0.5", "aaaaaaaa").apply { apps = films; nickname = "Lounge" }
+        choices.save(first.prefs)
+        val second = list.identify(first, "bbbbbbbb")
+        assertEquals(listOf(first, second), open().all())
+        assertEquals(TvAddress("10.0.0.5"), second.address)
+        assertTrue(second.isApproved)
+        assertNull(second.nickname)
+        assertEquals(emptyList<TvApp>(), second.apps)
+        assertEquals(AppChoices(), AppChoices.load(second.prefs))
+        assertNull(first.address)
+        assertEquals(films to choices, first.apps to AppChoices.load(first.prefs))
+    }
+
+    @Test fun `TVs that swap addresses are told apart`() {
+        val list = open()
+        val first = list.connected("10.0.0.5", "aaaaaaaa")
+        val second = list.connected("10.0.0.6", "bbbbbbbb")
+        assertEquals(second, list.identify(first, "bbbbbbbb"))
+        assertEquals(TvAddress("10.0.0.5"), second.address)
+        assertEquals(2, list.all().size)
+        val named = list.addFound("adb-3").apply { isApproved = true }.let { list.identify(it, "cccccccc") }
+        assertEquals(named, list.identify(second, "cccccccc"))
+        assertEquals(listOf("adb-3", null), listOf(named.networkName, named.address))
+    }
+
+    @Test fun `a TV at a new address keeps its apps and choices`() {
+        val list = open()
+        val choices = AppChoices(off = setOf("a.b"))
+        list.connected("10.0.0.5", "aaaaaaaa").apply {
+            apps = films; nickname = "Lounge"; connectsAutomatically = false
+        }.let { choices.save(it.prefs) }
+        val moved = list.connected("10.0.0.9", "aaaaaaaa")
+        assertEquals(listOf(moved), open().all())
+        assertEquals(TvAddress("10.0.0.9"), moved.address)
+        assertEquals(listOf("Lounge", films, false), listOf(moved.nickname, moved.apps, moved.connectsAutomatically))
+        assertEquals(choices, AppChoices.load(moved.prefs))
+    }
+
+    @Test fun `a TV with a new network name keeps the new one`() {
+        val list = open()
+        list.addFound("adb-old").apply { isApproved = true }.let { list.identify(it, "aaaaaaaa") }
+        val renamed = list.addFound("adb-new").apply { isApproved = true }
+        assertEquals(renamed, list.identify(renamed, "aaaaaaaa"))
+        assertEquals("adb-new", list.all().single().networkName)
+    }
+
+    @Test fun `a reset TV found by name stays the same TV`() {
+        val list = open()
+        val tv = list.addFound("adb-1").apply { isApproved = true; deviceId = "aaaaaaaa" }
+        assertEquals(tv, list.identify(tv, "bbbbbbbb"))
+        assertEquals("bbbbbbbb", list.all().single().deviceId)
+    }
+
+    @Test fun `TVs without an ID are never joined by it`() {
+        val list = open()
+        val first = list.connected("10.0.0.5", null)
+        val second = list.connected("10.0.0.6", null)
+        assertEquals(listOf(first, second), list.all())
+        assertEquals(first, list.identify(first, "aaaaaaaa"))
+        assertEquals(first, list.identify(first, null))
+        assertEquals("aaaaaaaa", first.deviceId)
+    }
+
     @Test fun `automatic connection takes turns among reachable TVs`() {
         val auto = AutoConnect(listOf("lounge", "bedroom", "garage"))
         val isReachable = { tv: String -> tv != "bedroom" }

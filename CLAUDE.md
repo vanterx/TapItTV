@@ -34,7 +34,9 @@ Two simultaneous `screenrecord` processes crashed the video service on a Sony Br
 
 **Two ADB connections per TV.** `TvSession` carries commands, pings, app listing and still pictures. `LiveVideo` opens its own connection with no reply timeout, because a still screen sends no data; closing that connection is what stops the recording. dadb silently reconnects if used after `close()`, so all `TvSession` calls go through `failAsIo`, which refuses once closed. Without it, queued commands can reach a TV the user has switched away from.
 
-**Which TV:** `TvConnector` decides what to connect to and when, using `TvFinder` (mDNS, `_adb._tcp`), `TvList` (saved TVs, most recent first) and `AutoConnect` (takes turns until a TV answers). Each `SavedTv` has its own preferences file, `tv_<slot>`, which also holds its `AppChoices`; app-wide settings and the list of slots are in `tv`. `TvList` moves the single TV of early test builds into this format.
+**Which TV:** `TvConnector` decides what to connect to and when, using `TvFinder` (mDNS, `_adb._tcp`), `TvList` (saved TVs, most recent first) and `AutoConnect` (takes turns until a TV answers). Each `SavedTv` has its own preferences file, `tv_<slot>`, which also holds its app list and `AppChoices`; app-wide settings and the list of slots are in `tv`. `TvList` moves the single TV of early test builds into this format.
+
+**Which entry a TV is:** after connecting, `TvList.identify` compares the TV's `android_id` with the saved one. A typed address that now belongs to a different TV gets a separate entry, and two entries with the same ID are joined. So `TvConnector.current` can change as a TV comes online.
 
 **Connection state** lives in `TvLink`, a state machine (`Searching`, `Disconnected`, `AwaitingApproval`, `NotApproved`, `Connecting`, `Reconnecting`, `Online`) that pings and reconnects with backoff. `MainActivity.onState` renders each state; `Guide` decides when explanations and buttons replace the picture and remote, because the user has to act. A `generation` counter discards results from superseded attempts; `pictureRun` in `MainActivity` does the same for video and stills.
 
@@ -42,7 +44,7 @@ Two simultaneous `screenrecord` processes crashed the video service on a Sony Br
 
 **Touch on the picture:** `TvScreenView` sends a quick tap at once and turns movement into a drag. After 300 ms of holding still it starts aiming: `Loupe` magnifies, and lifting taps at that point. Staying still for 700 ms more sends a long press.
 
-**App buttons:** `TvApp` reads the list and real names from the TV, so never name particular apps in code or tests (the Play Store is the one exception). Apps under `/data/` start out shown.
+**App buttons:** `TvApp` reads the list and real names from the TV, so never name particular apps in code or tests (the Play Store is the one exception). Apps under `/data/` start out shown. The list is saved with the TV and shown from there, then refreshed on connecting and when Settings opens. Buttons and Settings always read it from `TvConnector.current`, so one TV's apps can't appear for another.
 
 **Rotation:** `TurnLock` forces an orientation for the full screen buttons, then releases it once the phone is held that way.
 
@@ -74,4 +76,4 @@ Before changing any screen or wording, read `PRODUCT.md` (who the app is for and
 
 ## Testing
 
-`LogicTest`, `SavedTvTest`, `AppVersionTest` and `GuideTest` cover the logic that needs no Android runtime. For everything else, an emulator can act as both phone and TV: open the app on it and choose its own `10.0.2.16` entry. Adding `127.0.0.1` by address gives a second "TV". It lists no TV apps, because only `LEANBACK_LAUNCHER` apps are shown, and it cannot pinch. The chooser may also list real TVs on the network, so select by address rather than by position.
+`LogicTest`, `SavedTvTest`, `AppVersionTest` and `GuideTest` cover the logic that needs no Android runtime. For everything else, an emulator can act as both phone and TV: open the app on it and choose its own `10.0.2.16` entry. Adding `127.0.0.1` by address joins that entry, because it is the same device; for a second "TV", change the ID first with `settings put secure android_id <16 hex digits>`. It lists no TV apps, because only `LEANBACK_LAUNCHER` apps are shown, and it cannot pinch. The chooser may also list real TVs on the network, so select by address rather than by position.

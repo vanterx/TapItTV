@@ -48,6 +48,11 @@ class TvLink(
         open(address, isRetry = false)
     }
 
+    /** The connected TV turned out to be a different entry from the one that was asked for. */
+    fun follow(actual: SavedTv) {
+        tv = actual
+    }
+
     fun search() {
         drop()
         state = State.Searching

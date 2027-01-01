@@ -67,11 +67,8 @@ class TvConnector(context: Context, private val onState: (State) -> Unit) {
         reach(tv)
     }
 
-    fun connectToFound(networkName: String) {
-        val typed = saved.firstOrNull { it.address != null && it.address == found[networkName] }
-        typed?.let { list.nameTyped(it, networkName) }
-        connect(typed ?: list.addFound(networkName))
-    }
+    /** If the TV is also saved by address, [joinTwins] joins the two once it has said who it is. */
+    fun connectToFound(networkName: String) = connect(list.addFound(networkName))
 
     fun connectTo(address: TvAddress) {
         // Prefer the advertised name, because it survives a change of address.
@@ -180,6 +177,7 @@ class TvConnector(context: Context, private val onState: (State) -> Unit) {
         val tv = current ?: return false
         val address = (state as? State.Online)?.address ?: return false
         val twin = saved.firstOrNull { it != tv && addressOf(it) == address } ?: return false
+        if (tv.deviceId != null && twin.deviceId != null && tv.deviceId != twin.deviceId) return false
         list.merge(tv, twin)
         return true
     }
@@ -188,7 +186,9 @@ class TvConnector(context: Context, private val onState: (State) -> Unit) {
         noteFailure(state)
         if (state is State.Online) {
             stopChoosing()
-            current?.let {
+            current?.let { list.identify(it, state.session.deviceId) }?.let {
+                current = it
+                link.follow(it)
                 it.model = state.session.model
                 list.markUsed(it)
             }

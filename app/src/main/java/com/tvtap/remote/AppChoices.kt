@@ -24,6 +24,9 @@ data class AppChoices(
     fun arrange(apps: List<TvApp>) =
         apps.sortedBy { app -> order.indexOf(app.packageName).let { if (it < 0) order.size else it } }
 
+    /** The apps that get a button, in order. */
+    fun shown(apps: List<TvApp>) = arrange(apps).filter(::isShown)
+
     /** Swaps an app with the next shown one ([step] 1) or the one before it (-1), if there is one. */
     fun move(apps: List<TvApp>, app: TvApp, step: Int): AppChoices {
         val arranged = arrange(apps)

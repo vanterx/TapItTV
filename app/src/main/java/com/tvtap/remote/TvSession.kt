@@ -18,6 +18,8 @@ class TvSession private constructor(
     val screen: ScreenSize,
     /** Changes whenever the TV restarts. */
     val bootId: String,
+    /** Stays the same until the TV is reset. Null if it has none. */
+    val deviceId: String?,
 ) : AutoCloseable {
     @Volatile private var isClosed = false
 
@@ -93,7 +95,8 @@ class TvSession private constructor(
                 val screen = ScreenSize.parse(adb.shell("wm size").output)
                     ?: throw IOException("The TV did not report its screen size")
                 val bootId = adb.shell("cat /proc/sys/kernel/random/boot_id").output.trim()
-                return TvSession(adb, model, screen, bootId)
+                val deviceId = TvCommands.deviceId(adb.shell(TvCommands.DEVICE_ID).output)
+                return TvSession(adb, model, screen, bootId, deviceId)
             } catch (e: Exception) {
                 adb.close()
                 throw e

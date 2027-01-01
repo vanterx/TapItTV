@@ -14,8 +14,8 @@ android {
         minSdk = 30
         targetSdk = 36
         // Test builds before 1.0 used the numbers up to 13, and Android refuses to go backwards.
-        versionCode = 14
-        versionName = "1.0"
+        versionCode = 15
+        versionName = "1.1"
     }
     signingConfigs {
         if (signingFile.exists()) create("release") {

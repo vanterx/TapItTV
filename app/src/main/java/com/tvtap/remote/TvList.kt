@@ -27,15 +27,37 @@ class TvList(
     fun addAddress(address: TvAddress) =
         all().firstOrNull { it.address == address } ?: add(SavedTv.ADDRESS, address.toString())
 
+    /**
+     * [tv] answered with this ID, so returns the entry that it really is. Routers can hand a typed
+     * address to a different TV, which must not get the first one's name and apps.
+     */
+    fun identify(tv: SavedTv, deviceId: String?): SavedTv {
+        if (deviceId == null) return tv
+        val twin = all().firstOrNull { it != tv && it.deviceId == deviceId }
+        val address = tv.address
+        // Found by name, a new ID only means that the TV was reset.
+        if (address != null && tv.deviceId != null && tv.deviceId != deviceId) {
+            tv.prefs.edit().remove(SavedTv.ADDRESS).apply()
+            if (twin == null) return addAddress(address).also { it.deviceId = deviceId; it.isApproved = true }
+            if (twin.networkName == null) twin.prefs.edit().putString(SavedTv.ADDRESS, address.toString()).apply()
+            return twin
+        }
+        tv.deviceId = deviceId
+        twin?.let { merge(tv, it) }
+        return tv
+    }
+
     /** A typed address turned out to be a TV that is also found by name, which survives a new address. */
-    fun nameTyped(tv: SavedTv, networkName: String) =
+    private fun nameTyped(tv: SavedTv, networkName: String) =
         tv.prefs.edit().putString(SavedTv.NETWORK_NAME, networkName).remove(SavedTv.ADDRESS).apply()
 
     /** Removes [twin], another entry for the same TV as [tv], keeping what the user set only there. */
     fun merge(tv: SavedTv, twin: SavedTv) {
         if (AppChoices.load(tv.prefs) == AppChoices()) AppChoices.load(twin.prefs).save(tv.prefs)
+        if (tv.apps.isEmpty()) tv.apps = twin.apps
         if (tv.nickname == null) tv.nickname = twin.nickname
-        twin.networkName?.let { nameTyped(tv, it) }
+        if (!twin.connectsAutomatically) tv.connectsAutomatically = false
+        if (tv.networkName == null) twin.networkName?.let { nameTyped(tv, it) }
         forget(twin)
     }
 

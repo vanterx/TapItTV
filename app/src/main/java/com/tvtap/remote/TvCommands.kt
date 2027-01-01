@@ -4,7 +4,10 @@ package com.tvtap.remote
 object TvCommands {
     const val LIST_APPS = "cmd package query-activities " +
         "-a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER"
+    /** Made at random when the TV is set up. Cheap TV boxes can share a serial number, so don't use that. */
+    const val DEVICE_ID = "settings get secure android_id"
     const val WAKEFULNESS = "dumpsys power | grep mWakefulness="
+    private val REAL_ID = Regex("(?!0+$)[0-9a-f]{8,16}")
     private const val LONG_PRESS_MS = 800
 
     /** What developers usually call the text that holds an app's name. */
@@ -44,6 +47,9 @@ object TvCommands {
     fun key(name: String) = "input keyevent KEYCODE_$name"
 
     fun longKey(name: String) = "input keyevent --longpress KEYCODE_$name"
+
+    /** Reads the output of [DEVICE_ID]; null if the TV has none. */
+    fun deviceId(output: String) = output.trim().takeIf(REAL_ID::matches)
 
     /** Reads the output of [WAKEFULNESS]. A screen saver counts as awake, because it has a picture. */
     fun isAsleep(output: String) = "=Asleep" in output || "=Dozing" in output

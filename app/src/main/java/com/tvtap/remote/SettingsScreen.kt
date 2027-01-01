@@ -19,14 +19,13 @@ import android.widget.Toast
 class SettingsScreen(
     private val activity: Activity,
     private val prefs: SharedPreferences,
-    private var apps: List<TvApp>,
     private val connector: TvConnector,
     private val updates: Updates,
     private val onChanged: () -> Unit,
 ) {
     private val dialog = Dialog(activity, R.style.Page)
     private val inflater = LayoutInflater.from(dialog.context)
-    private val appsOwner = connector.current
+    private var listed: Pair<SavedTv, List<TvApp>>? = null
 
     init {
         dialog.setContentView(R.layout.settings)
@@ -112,11 +111,17 @@ class SettingsScreen(
         }
     }
 
+    /** Call when the TV in use, or its apps, may have changed. */
+    fun refreshApps() {
+        if (dialog.isShowing && connector.current?.let { it to it.apps } != listed) showApps()
+    }
+
     private fun showApps() {
         val list = dialog.findViewById<LinearLayout>(R.id.settings_apps)
         list.removeAllViews()
         val tv = connector.current
-        if (tv != appsOwner) apps = emptyList()
+        val apps = tv?.apps.orEmpty()
+        listed = tv?.let { it to apps }
         dialog.findViewById<TextView>(R.id.settings_apps_help).text =
             if (tv == null || apps.isEmpty()) activity.getString(R.string.apps_need_tv)
             else activity.getString(R.string.apps_help, tv.label)
@@ -129,24 +134,27 @@ class SettingsScreen(
             row.findViewById<Switch>(R.id.app_switch).apply {
                 contentDescription = app.label
                 isChecked = app in shown
-                setOnCheckedChangeListener { _, isOn -> changeApps { it.with(app, isOn) } }
+                setOnCheckedChangeListener { _, isOn -> changeApps(tv) { it.with(app, isOn) } }
             }
-            setMover(row, R.id.app_up, R.string.move_up, app, -1, app in shown.drop(1))
-            setMover(row, R.id.app_down, R.string.move_down, app, 1, app in shown.dropLast(1))
+            setMover(row, R.id.app_up, R.string.move_up, app, app in shown.drop(1)) {
+                changeApps(tv) { it.move(apps, app, -1) }
+            }
+            setMover(row, R.id.app_down, R.string.move_down, app, app in shown.dropLast(1)) {
+                changeApps(tv) { it.move(apps, app, 1) }
+            }
             list.addView(row)
         }
     }
 
-    private fun setMover(row: View, id: Int, label: Int, app: TvApp, step: Int, canMove: Boolean) {
+    private fun setMover(row: View, id: Int, label: Int, app: TvApp, canMove: Boolean, move: () -> Unit) {
         row.findViewById<View>(id).apply {
             contentDescription = activity.getString(label, app.label)
             visibility = if (canMove) View.VISIBLE else View.INVISIBLE
-            setOnClickListener { changeApps { it.move(apps, app, step) } }
+            setOnClickListener { move() }
         }
     }
 
-    private fun changeApps(edit: (AppChoices) -> AppChoices) {
-        val tv = appsOwner ?: return
+    private fun changeApps(tv: SavedTv, edit: (AppChoices) -> AppChoices) {
         edit(AppChoices.load(tv.prefs)).save(tv.prefs)
         onChanged()
         // Posted so the switch that was tapped is not removed while it is still handling the tap.

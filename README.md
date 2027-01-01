@@ -79,7 +79,7 @@ Tap the sliders button at the top.
 - **Picture:** quality (Data saver, Balanced or Sharp), live picture on or off, and opening in full screen.
 - **Remote:** extra power, input and channel buttons, what the phone's volume buttons control, vibration, and keeping the phone's screen on.
 - **App:** checking for updates, and an optional daily check, which is off to begin with.
-- **Apps:** which of the TV's apps get a button, and their order. Each TV has its own.
+- **Apps:** which of the TV's apps get a button, and their order. Each TV has its own list, read from the TV and saved on your phone, so you can change it while the TV is off.
 
 <p>
   <img src="docs/screenshots/settings.png" alt="Settings for your TVs, the picture and the remote" width="240">
